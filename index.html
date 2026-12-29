@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5f73">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ortho Journals">
+<title>Ortho Journal Reader</title>
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--ink:#17252b;--mute:#586870;--line:#d6dde0;--acc:#0b5f73;--acc-soft:#e0eff2;--new:#a63d14;--star:#9a6b00}
+@media (prefers-color-scheme:dark){:root{--bg:#10181b;--card:#182327;--ink:#e6edef;--mute:#9fb0b6;--line:#2c3a40;--acc:#6cc5d9;--acc-soft:#1d3840;--new:#ff9e73;--star:#f0c053}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+h1{font:600 22px/1.2 Georgia,serif;margin:0;margin-right:auto}
+h1 button{all:unset;cursor:pointer}h1 button:focus-visible{outline:3px solid var(--acc)}
+.btn{background:none;border:1px solid var(--line);border-radius:6px;padding:7px 12px;text-decoration:none;color:var(--ink);font-size:15px;display:inline-block}
+.btn:hover{border-color:var(--acc)}
+.btn.main{background:var(--acc);color:var(--card);border-color:var(--acc)}
+header{padding-top:max(14px,env(safe-area-inset-top))}
+main{max-width:920px;margin:0 auto;padding:22px 20px 60px}
+input[type=search],input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+a{color:var(--acc)}
+a.j,a.btn{color:var(--ink)}a.btn.main{color:var(--card)}
+.sub{color:var(--mute);font-size:15px;margin:4px 0 18px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:16px}
+.j{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 16px;width:100%;padding:14px 18px;border-bottom:1px solid var(--line)}
+.list>:last-child{border-bottom:0}
+.j:hover{background:var(--acc-soft)}
+.j:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.j b{font:600 18px/1.3 Georgia,serif}
+.j .iss{grid-column:1;color:var(--mute);font-size:15px}
+.j .n{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font-size:15px;color:var(--mute)}
+.new{color:var(--new);font-weight:600}
+h2{font:600 27px/1.2 Georgia,serif;margin:14px 0 4px;text-wrap:balance}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 3px 10px}
+.tabs button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--card);border-color:var(--acc)}
+.a{border-bottom:1px solid var(--line)}
+.a>button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:14px 18px}
+.a>button:hover{background:var(--acc-soft)}
+.a>button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.a .t{font-weight:600;display:block}
+.a.read .t{font-weight:400;color:var(--mute)}
+.a .m{color:var(--mute);font-size:14px;display:block;margin-top:2px}
+.body{padding:2px 18px 18px;max-width:70ch}
+.body h4{margin:14px 0 2px;font-size:14px;color:var(--acc)}
+.body p{margin:0 0 10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.msg{padding:18px;color:var(--mute)}
+.err{color:var(--new)}
+.on{color:var(--star);border-color:var(--star)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:520px;width:calc(100% - 32px);padding:22px}
+dialog::backdrop{background:#0008}
+dialog label{display:block;font-weight:600;margin:14px 0 4px}
+dialog p{color:var(--mute);font-size:15px;margin:4px 0 8px}
+@media(max-width:560px){h1{font-size:19px}header{gap:8px;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:10px}.btn{padding:9px 11px}header,main{padding-left:14px;padding-right:14px}h1{flex-basis:100%}.j .n{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1><button id="home">Ortho Journal Reader</button></h1>
+  <button class="btn" id="saved">Saved</button>
+  <button class="btn" id="refresh">Refresh</button>
+  <button class="btn" id="settings">Settings</button>
+  <a class="btn" href="https://www.ekb.eg/" target="_blank" rel="noopener">Open EKB</a>
+</header>
+<main id="app" aria-live="polite"></main>
+
+<dialog id="dlg">
+  <h2 style="margin-top:0">Settings</h2>
+  <label for="prefix">Library link prefix (optional)</label>
+  <p>If your library gives you a proxy address that goes in front of article links, paste it here. Leave it empty to open articles on the publisher's own site. Never type your password here.</p>
+  <input type="text" id="prefix" placeholder="https://…?url=">
+  <div class="acts"><button class="btn main" id="saveset">Save</button><button class="btn" id="closeset">Cancel</button></div>
+</dialog>
+
+<script>
+/* ===== JOURNAL LIST: to add a journal, copy a line and change name + ISSN =====
+   src "pubmed"   = indexed in PubMed (abstracts available)
+   src "crossref" = not indexed in PubMed (titles always, abstracts only if the publisher shares them)
+   src "doaj"     = read from the Directory of Open Access Journals (abstracts available)
+   src "link"     = no recent data anywhere; the row only opens the journal's website
+   monthly:true   = journal publishes continuously, so articles are grouped by month            */
+const JOURNALS=[
+ {n:"American Journal of Orthodontics and Dentofacial Orthopedics",i:"0889-5406",src:"pubmed",url:"https://www.ajodo.org/issues"},
+ {n:"The Angle Orthodontist",i:"0003-3219",src:"pubmed",url:"https://meridian.allenpress.com/angle-orthodontist/issue/browse-by-year"},
+ {n:"European Journal of Orthodontics",i:"0141-5387",src:"pubmed",url:"https://academic.oup.com/ejo/issue"},
+ {n:"Orthodontics & Craniofacial Research",i:"1601-6335",src:"pubmed",url:"https://onlinelibrary.wiley.com/journal/16016343"},
+ {n:"Progress in Orthodontics",i:"2196-1042",src:"pubmed",url:"https://progressinorthodontics.springeropen.com/articles",monthly:true},
+ {n:"Seminars in Orthodontics",i:"1073-8746",src:"crossref",url:"https://www.semortho.com/issues"},
+ {n:"Journal of Orthodontics",i:"1465-3125",src:"pubmed",url:"https://journals.sagepub.com/home/joo"},
+ {n:"Journal of Clinical Orthodontics",i:"0022-3875",src:"pubmed",url:"https://www.jco-online.com/archive-select/"},
+ {n:"AJO-DO Clinical Companion",i:"2666-4305",src:"crossref",url:"https://www.ajodo-clinicalcompanion.com/"},
+ {n:"Journal of the World Federation of Orthodontists",i:"2212-4438",src:"pubmed",url:"https://www.jwfo.org/issues"},
+ {n:"Journal of Orofacial Orthopedics / Fortschritte der Kieferorthopädie",i:"1434-5293",src:"pubmed",url:"https://link.springer.com/journal/56"},
+ {n:"International Orthodontics",i:"1761-7227",src:"pubmed",url:"https://www.sciencedirect.com/journal/international-orthodontics/issues"},
+ {n:"Korean Journal of Orthodontics",i:"2234-7518",src:"pubmed",url:"https://e-kjo.org/journal/archives.html"},
+ {n:"Dental Press Journal of Orthodontics",i:"2176-9451",src:"pubmed",url:"https://www.scielo.br/j/dpjo/grid"},
+ {n:"Turkish Journal of Orthodontics",i:"2528-9659",src:"pubmed",url:"https://www.turkjorthod.org/en/archive-174"},
+ {n:"Australasian Orthodontic Journal",i:"2207-7480",src:"doaj",url:"https://reference-global.com/journal/AOJ"},
+ {n:"Journal of Orthodontic Science",i:"2278-0203",src:"pubmed",url:"https://journals.lww.com/joos/pages/default.aspx"},
+ {n:"Clinical and Investigative Orthodontics (formerly Orthodontic Waves)",i:"2770-5781",src:"crossref",url:"https://www.tandfonline.com/journals/todw20",monthly:true},
+ {n:"APOS Trends in Orthodontics",i:"2321-4600",src:"crossref"},
+ {n:"Journal of Indian Orthodontic Society",i:"0301-5742",src:"crossref"},
+ {n:"Journal of Contemporary Orthodontics",i:"2582-0478",src:"crossref",url:"https://jco-ios.org/"},
+ {n:"IP Indian Journal of Orthodontics and Dentofacial Research",i:"2581-9356",src:"crossref",url:"https://ijodr.com/"},
+ {n:"Taiwanese Journal of Orthodontics",i:"2708-2636",src:"crossref",url:"https://www.tjo.org.tw/"},
+ {n:"Thai Journal of Orthodontics",i:"2822-0293",src:"crossref",url:"https://he01.tci-thaijo.org/index.php/THAIORTHO"},
+ {n:"Egyptian Orthodontic Journal",i:"2812-5258",src:"crossref"},
+ {n:"Bangladesh Journal of Orthodontics and Dentofacial Orthopedics",i:"2313-4674",src:"link",url:"https://www.banglajol.info/index.php/BJODFO"},
+ {n:"Dental Clinics of North America",i:"0011-8532",src:"pubmed",url:"https://www.sciencedirect.com/journal/dental-clinics-of-north-america/issues"},
+ {n:"Journal of Oral Biology and Craniofacial Research",i:"2212-4268",src:"pubmed",url:"https://www.sciencedirect.com/journal/journal-of-oral-biology-and-craniofacial-research"}
+];
+const STALE_DAYS=7;
+const EU="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/";
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---- storage: small things in localStorage, articles in IndexedDB ---- */
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem("ojr."+k))??d}catch{return d}},set(k,v){try{localStorage.setItem("ojr."+k,JSON.stringify(v))}catch{}}};
+const mem={};
+const dbp=new Promise(res=>{try{const r=indexedDB.open("ojr",1);r.onupgradeneeded=()=>r.result.createObjectStore("c");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch{res(null)}});
+async function cget(k){if(mem[k])return mem[k];const d=await dbp;if(!d)return null;return new Promise(r=>{const q=d.transaction("c").objectStore("c").get(k);q.onsuccess=()=>r(mem[k]=q.result||null);q.onerror=()=>r(null)})}
+async function cset(k,v){mem[k]=v;const d=await dbp;if(d)try{d.transaction("c","readwrite").objectStore("c").put(v,k)}catch{}}
+
+/* ---- polite request queues ---- */
+function lane(gap){let p=Promise.resolve();return fn=>{const r=p.then(fn);p=r.catch(()=>{}).then(()=>wait(gap));return r}}
+const pm=lane(400),cr=lane(1100);
+async function get(url,tries=3){for(let k=0;;k++){try{const r=await fetch(url,{signal:AbortSignal.timeout(60000)});if(r.ok)return await r.text();throw Error("The database answered with error "+r.status)}catch(e){if(k>=tries-1)throw e;await wait(1500*(k+1))}}}
+
+/* ---- PubMed ---- */
+async function fromPubMed(j,ahead){
+ const term=`${j.i}[is] ${ahead?"AND":"NOT"} pubstatusaheadofprint`;
+ const s=JSON.parse(await pm(()=>get(EU+"esearch.fcgi?db=pubmed&retmode=json&tool=orthoreader&sort=pub_date&retmax="+(ahead?50:120)+"&term="+encodeURIComponent(term))));
+ const ids=s.esearchresult?.idlist;if(!ids)throw Error("PubMed gave an unexpected answer");
+ if(!ids.length)return[];
+ return parsePubMed(await pm(()=>get(EU+"efetch.fcgi?db=pubmed&retmode=xml&tool=orthoreader&id="+ids.join(","))));
+}
+function parsePubMed(x){
+ const d=new DOMParser().parseFromString(x,"text/xml");
+ if(d.querySelector("parsererror"))throw Error("PubMed gave an unreadable answer");
+ return[...d.querySelectorAll("PubmedArticle")].map(a=>{
+  const t=q=>a.querySelector(q)?.textContent.trim()||"";
+  const mraw=t("JournalIssue > PubDate > Month"),med=t("JournalIssue > PubDate > MedlineDate");
+  const mi=/^\d+$/.test(mraw)?+mraw:MON.indexOf((mraw||(med.match(/[A-Z][a-z]{2}/)||[""])[0]).slice(0,3))+1;
+  const e=a.querySelector("ArticleDate");
+  const au=[...a.querySelectorAll("AuthorList > Author")].map(u=>{const g=q=>u.querySelector(q)?.textContent||"";return g("CollectiveName")||(g("LastName")+" "+g("Initials")).trim()}).filter(Boolean);
+  const id=ty=>a.querySelector(`PubmedData > ArticleIdList > ArticleId[IdType="${ty}"]`)?.textContent||"";
+  return{id:t("PMID"),title:t("ArticleTitle")||t("VernacularTitle")||"(untitled)",au,
+   vol:t("JournalIssue > Volume"),iss:t("JournalIssue > Issue"),y:+(t("JournalIssue > PubDate > Year")||med.slice(0,4))||0,m:mi,
+   ey:+(e?.querySelector("Year")?.textContent||0),em:+(e?.querySelector("Month")?.textContent||0),
+   pg:t("MedlinePgn"),ty:[...a.querySelectorAll("PublicationType")].map(p=>p.textContent).filter(p=>!/^(Journal Article|English Abstract)|Research Support/.test(p)),
+   ab:[...a.querySelectorAll("Article > Abstract > AbstractText")].map(p=>[p.getAttribute("Label")||"",p.textContent.trim()]).filter(p=>p[1]),
+   doi:id("doi"),pmc:id("pmc"),pmid:t("PMID")}
+ })}
+
+/* ---- Crossref ---- */
+const strip=h=>new DOMParser().parseFromString(String(h),"text/html").body.textContent.replace(/\s+/g," ").trim();
+async function fromCrossref(j){
+ for(const days of [300,900]){ // last 10 months; if nothing was registered, look further back
+ const since=new Date(Date.now()-days*864e5).toISOString().slice(0,10);
+ const r=JSON.parse(await cr(()=>get(`https://api.crossref.org/works?filter=issn:${j.i},from-pub-date:${since}&rows=250&select=DOI,title,volume,issue,published,author,page,abstract`,2)));
+ const out=parseCrossref(r.message.items);if(out.length||days===900)return out}}
+function parseCrossref(items){return items.filter(w=>w.title?.[0]).map(w=>{const p=w.published?.["date-parts"]?.[0]||[];const ab=w.abstract?strip(w.abstract.replace(/<jats:title>.*?<\/jats:title>/g," ")):"";
+ return{id:w.DOI,title:strip(w.title[0]),au:(w.author||[]).map(u=>u.family?(u.family+" "+(u.given||"").split(/[\s.-]+/).map(c=>c[0]||"").join("")).trim():u.name||"").filter(Boolean),
+  vol:w.volume==="0"?"":w.volume||"",iss:w.issue||"",y:p[0]||0,m:p[1]||0,ey:0,em:0,pg:w.page||"",ty:[],ab:ab?[["",ab]]:[],doi:w.DOI,pmc:"",pmid:""}})}
+
+/* one request for all Crossref journals together: much faster than one by one */
+async function crossrefBatch(js){
+ const since=new Date(Date.now()-300*864e5).toISOString().slice(0,10),by={};let off=0,total=1;
+ while(off<total&&off<4000){
+  const r=JSON.parse(await cr(()=>get(`https://api.crossref.org/works?filter=${js.map(j=>"issn:"+j.i).join(",")},from-pub-date:${since}&rows=1000&offset=${off}&select=DOI,title,volume,issue,published,author,page,abstract,ISSN`,2)));
+  total=r.message["total-results"];off+=1000;
+  for(const w of r.message.items){const j=js.find(j=>w.ISSN?.includes(j.i));if(j)(by[j.i]??=[]).push(w)}}
+ return by}
+
+/* ---- DOAJ ---- */
+async function fromDoaj(j){
+ const r=JSON.parse(await get(`https://doaj.org/api/search/articles/issn%3A${j.i}?pageSize=100&sort=created_date%3Adesc`));
+ return r.results.map(({id,bibjson:b})=>{const doi=(b.identifier||[]).find(x=>/doi/i.test(x.type))?.id||"";
+  return{id:doi||id,title:strip(b.title||"(untitled)"),au:(b.author||[]).map(u=>u.name).filter(Boolean),vol:b.journal?.volume||"",iss:b.journal?.number||"",y:+b.year||0,m:+b.month||0,ey:0,em:0,
+   pg:[b.start_page,b.end_page].filter(Boolean).join("-"),ty:[],ab:b.abstract?[["",strip(b.abstract)]]:[],doi,pmc:"",pmid:""}})}
+
+/* ---- group articles into issues ---- */
+function group(j,arts){
+ const g=new Map();
+ for(const a of arts){
+  let k,label,s;
+  if(j.monthly){const y=a.ey||a.y,m=a.em||a.m;k=y+"-"+m;label=((MON[m-1]||"")+" "+y).trim();s=y*100+m}
+  else if(!a.vol&&!a.iss){k="ahead";label="Online first";s=-1}
+  else{k=a.vol+"("+a.iss+")";label=(a.vol?"Vol. "+a.vol:"")+(a.iss?", No. "+a.iss:"");s=0}
+  if(!g.has(k))g.set(k,{k,label,s,y:a.y,m:a.m,arts:[]});
+  const q=g.get(k);q.arts.push(a);
+  if(a.y*100+a.m>q.y*100+q.m){q.y=a.y;q.m=a.m}
+ }
+ const out=[...g.values()];
+ for(const q of out){if(q.s===0){q.s=q.y*100+q.m;q.date=((MON[q.m-1]||"")+" "+(q.y||"")).trim()}}
+ out.sort((a,b)=>b.s-a.s||b.k.localeCompare(a.k,undefined,{numeric:true}));
+ // the oldest group may be cut off by the download limit, so drop it when there are others
+ const real=out.filter(q=>q.k!=="ahead");
+ if((arts.length>=100||j.src!=="pubmed")&&real.length>2)out.splice(out.indexOf(real[real.length-1]),1);
+ return out}
+
+const busy={};
+function load(j,force){return busy[j.i]??=load1(j,force).finally(()=>delete busy[j.i])}
+const fresh=c=>c&&Date.now()-c.at<STALE_DAYS*864e5&&new Date(c.at).getMonth()===new Date().getMonth();
+async function load1(j,force){
+ const c=await cget(j.i);
+ if(!force&&fresh(c))return c;
+ try{const arts=await(j.src==="pubmed"?fromPubMed:j.src==="doaj"?fromDoaj:fromCrossref)(j);
+  const v={at:Date.now(),issues:group(j,arts)};await cset(j.i,v);return v}
+ catch(e){if(c)return{...c,old:true};throw e}}
+
+/* ---- state and views ---- */
+let view={p:"home"},state={},prefix=LS.get("prefix",""),read=new Set(LS.get("read",[])),saved=LS.get("saved",{}),seen=LS.get("seen",{});
+let shown=new Map();
+const top1=c=>c.issues.find(q=>q.k!=="ahead")||c.issues[0];
+
+function rowHTML(j,x){
+ if(j.src==="link")return`<a class="j" href="${esc(j.url)}" target="_blank" rel="noopener"><b>${esc(j.n)}</b><span class="iss">No issue since 2017. Opens the journal's website.</span></a>`;
+ const st=state[j.i];let iss="Waiting…",n="";
+ if(st?.err)iss=`<span class="err">Could not load. Open it to try again.</span>`;
+ else if(st){const q=top1(st);if(q){const u=q.arts.filter(a=>!read.has(a.id)).length;iss=esc(q.label+(q.date?" · "+q.date:""));n=(seen[j.i]!==q.k?`<span class="new">New issue</span><br>`:"")+(u?u+" unread":"All read")}else iss="No recent articles found"}
+ return`<button class="j" data-j="${x}"><b>${esc(j.n)}</b><span class="iss">${iss}</span><span class="n">${n}</span></button>`}
+
+function home(){
+ view={p:"home"};
+ $("#app").innerHTML=`<h2>${new Date().toLocaleDateString("en",{month:"long",year:"numeric"})}</h2><p class="sub" id="sum"></p>
+ <input type="search" id="q" placeholder="Search titles and abstracts in all journals" aria-label="Search all journals">
+ <div class="list" id="jl">${JOURNALS.map(rowHTML).join("")}</div>`;
+ summary();
+ $("#q").oninput=e=>search(e.target.value.trim().toLowerCase())}
+
+function summary(){const el=$("#sum");if(!el)return;const js=JOURNALS.filter(j=>j.src!=="link"),ok=js.filter(j=>state[j.i]),n=ok.filter(j=>{const q=!state[j.i].err&&top1(state[j.i]);return q&&seen[j.i]!==q.k}).length;
+ el.textContent=ok.length<js.length?`Checking journals: ${ok.length} of ${js.length} done`:`${n} journal${n===1?" has":"s have"} an issue you have not opened yet.`}
+
+function search(q){
+ if(q.length<3){$("#jl").innerHTML=JOURNALS.map(rowHTML).join("");return}
+ const words=q.split(/\s+/),hits=[];
+ for(const j of JOURNALS)for(const g of state[j.i]?.issues||[])for(const a of g.arts){const t=(a.title+" "+a.ab.map(p=>p[1]).join(" ")+" "+a.au.join(" ")).toLowerCase();if(words.every(w=>t.includes(w)))hits.push({...a,jn:j.n})}
+ $("#jl").innerHTML=hits.length?`<p class="msg">${hits.length} article${hits.length>1?"s":""} found${hits.length>100?", showing the first 100":""}</p>`+artList(hits.slice(0,100)):`<p class="msg">No articles match. Try fewer words.</p>`}
+
+function artList(arts){
+ return arts.map(a=>{shown.set(a.id,a);const au=a.au.length>3?a.au.slice(0,3).join(", ")+" et al.":a.au.join(", ");
+ return`<div class="a ${read.has(a.id)?"read":""}"><button data-a="${esc(a.id)}" aria-expanded="false"><span class="t">${esc(a.title)}</span><span class="m">${esc([a.jn,au,a.ty.join(", "),a.ab.length?"":"No abstract"].filter(Boolean).join(" · "))}</span></button></div>`}).join("")}
+
+function bodyHTML(a){
+ const ab=a.ab.length?a.ab.map(([l,t])=>(l?`<h4>${esc(l[0]+l.slice(1).toLowerCase())}</h4>`:"")+`<p>${esc(t)}</p>`).join(""):`<p class="sub">The database has no abstract for this item. Open the article to read it on the publisher's site.</p>`;
+ const u=a.doi?"https://doi.org/"+a.doi:"";
+ return`<div class="body">${ab}<div class="acts">
+ ${u?`<a class="btn main" target="_blank" rel="noopener" href="${esc(prefix+u)}">Full text</a>`:""}
+ ${a.pmc?`<a class="btn" target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/${esc(a.pmc)}/">Free full text</a>`:""}
+ ${a.pmid?`<a class="btn" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/${esc(a.pmid)}/">PubMed</a>`:""}
+ <button class="btn ${saved[a.id]?"on":""}" data-save="${esc(a.id)}">${saved[a.id]?"Saved":"Save"}</button>
+ <button class="btn" data-cite="${esc(a.id)}">Copy reference</button>
+ <button class="btn" data-unread="${esc(a.id)}">Mark unread</button></div></div>`}
+
+let homeY=0;
+function enter(){if(view.p==="home"){homeY=scrollY;if(!history.state?.sub)history.pushState({sub:1},"")}}
+function leave(){if(history.state?.sub)history.back();else back()}
+function back(){home();scrollTo(0,homeY)}
+addEventListener("popstate",()=>{if(!history.state?.sub)back()});
+if(history.state?.sub)history.replaceState(null,"");
+
+async function journal(x,k,force){
+ enter();scrollTo(0,0);
+ const j=JOURNALS[x];view={p:"j",x};
+ $("#app").innerHTML=`<button class="btn" data-home>Back to journals</button><h2>${esc(j.n)}</h2><p class="msg">Loading…${j.src==="crossref"?" This journal comes from a slower database and can take up to a minute the first time.":""}</p>`;
+ let c;
+ try{c=await load(j,force);state[j.i]=c}catch(e){state[j.i]={err:1};if(view.x!==x||view.p!=="j")return;
+  $("#app .msg").innerHTML=`<span class="err">Could not reach the database. Check your internet connection.</span><br><br><button class="btn main" data-j="${x}">Try again</button> ${j.url?`<a class="btn" href="${esc(j.url)}" target="_blank" rel="noopener">Journal website</a>`:""}`;return}
+ if(view.x!==x||view.p!=="j")return;
+ const q=top1(c);if(!q){$("#app .msg").textContent="No recent articles found for this journal.";return}
+ seen[j.i]=q.k;LS.set("seen",seen);issue(x,k||q.k)}
+
+async function issue(x,k){
+ const j=JOURNALS[x],c=state[j.i];view={p:"j",x,k};
+ const g=c.issues.find(q=>q.k===k);
+ const of=j.src==="pubmed"&&!c.issues.some(q=>q.k==="ahead");
+ const tabs=c.issues.map(q=>`<button data-k="${esc(q.k)}" aria-pressed="${q.k===k}">${esc(q.label)}</button>`).join("")+(of?`<button data-k="online" aria-pressed="${k==="online"}">Online first</button>`:"");
+ $("#app").innerHTML=`<button class="btn" data-home>Back to journals</button><h2>${esc(j.n)}</h2>
+ <p class="sub">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener">Journal website</a> · `:""}Checked ${new Date(c.at).toLocaleDateString()}${c.old?" (could not update just now)":""}</p><div class="tabs">${tabs}</div><div id="al"></div>`;
+ if(k!=="online"){$("#al").innerHTML=`<strong>${esc([g.label,g.date].filter(Boolean).join(" · "))}, ${g.arts.length} items</strong><div class="list">${artList(g.arts)}</div>`;return}
+ $("#al").innerHTML=`<p class="msg">Loading…</p>`;
+ try{let o=await cget(j.i+"o");if(!o||Date.now()-o.at>STALE_DAYS*864e5){o={at:Date.now(),arts:await fromPubMed(j,true)};await cset(j.i+"o",o)}
+  if(view.x===x&&view.k==="online")$("#al").innerHTML=o.arts.length?`<strong>Accepted articles not yet in an issue</strong><div class="list">${artList(o.arts)}</div>`:`<p class="msg">Nothing online first at the moment.</p>`}
+ catch{if(view.x===x&&view.k==="online")$("#al").innerHTML=`<p class="msg err">Could not load. Try again in a minute.</p>`}}
+
+function savedView(){enter();scrollTo(0,0);view={p:"saved"};const l=Object.values(saved);
+ $("#app").innerHTML=`<button class="btn" data-home>Back to journals</button><h2>Saved articles</h2>`+(l.length?`<div class="list">${artList(l)}</div>`:`<p class="msg">Nothing saved yet. Open an article and press Save to keep it here, for example for a lecture.</p>`);
+ if(l.length)$("#app h2").insertAdjacentHTML("afterend",`<button class="btn" id="citeall">Copy all references</button>`)}
+
+const cite=a=>`${a.au.slice(0,6).join(", ")}${a.au.length>6?", et al":""}. ${a.title.replace(/\.$/,"")}. ${a.jn}. ${a.y||""}${a.vol?";"+a.vol:""}${a.iss?"("+a.iss+")":""}${a.pg?":"+a.pg:""}.${a.doi?" doi:"+a.doi:""}`;
+const withName=a=>a.jn?a:{...a,jn:view.p==="j"?JOURNALS[view.x].n:""};
+
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if("home"in d||b.id==="home")return leave();
+ if(d.j)return journal(+d.j);
+ if(d.k)return issue(view.x,d.k);
+ if(d.a){const o=b.getAttribute("aria-expanded")==="true";b.setAttribute("aria-expanded",!o);
+  if(o)b.nextElementSibling.remove();else{b.insertAdjacentHTML("afterend",bodyHTML(shown.get(d.a)));b.parentNode.classList.add("read");read.add(d.a);LS.set("read",[...read].slice(-8000))}return}
+ if(d.save){const a=withName(shown.get(d.save));if(saved[a.id])delete saved[a.id];else saved[a.id]=a;LS.set("saved",saved);b.textContent=saved[a.id]?"Saved":"Save";b.classList.toggle("on",!!saved[a.id]);return}
+ if(d.cite){const t=cite(withName(shown.get(d.cite)));try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch{prompt("Copy this reference:",t)}return}
+ if(d.unread){read.delete(d.unread);LS.set("read",[...read]);const w=b.closest(".a");w.classList.remove("read");w.querySelector(".body").remove();w.firstElementChild.setAttribute("aria-expanded","false");return}
+ if(b.id==="saved")return savedView();
+ if(b.id==="citeall"){const t=Object.values(saved).map(cite).join("\n\n");try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch{prompt("Copy these references:",t)}return}
+ if(b.id==="refresh"){if(view.p==="j")return journal(view.x,null,true);leave();return loadAll(true)}
+ if(b.id==="settings"){$("#prefix").value=prefix;return $("#dlg").showModal()}
+ if(b.id==="closeset")return $("#dlg").close();
+ if(b.id==="saveset"){const v=$("#prefix").value.trim();if(v&&!/^https?:\/\//i.test(v)){alert("The address must start with https://");return}prefix=v;LS.set("prefix",v);$("#dlg").close()}
+});
+
+async function batch(force){
+ const js=[];for(const j of JOURNALS)if(j.src==="crossref"&&(force||!fresh(await cget(j.i))))js.push(j);
+ if(js.length<2)return;
+ const p=crossrefBatch(js);
+ // while the batch runs, opening one of these journals waits for the same answer
+ for(const j of js)busy[j.i]??=p.then(async by=>{if(!by[j.i])throw 0;const v={at:Date.now(),issues:group(j,parseCrossref(by[j.i]))};await cset(j.i,v);return v}).catch(()=>load1(j,force)).finally(()=>delete busy[j.i])}
+
+async function loadAll(force){
+ $("#refresh").disabled=true;
+ await batch(force);
+ return Promise.all(JOURNALS.map(async(j,x)=>{
+  if(j.src==="link")return;
+  try{state[j.i]=await load(j,force)}catch{state[j.i]={err:1}}
+  if(view.p==="home"&&$("#q")&&$("#q").value.trim().length<3){const r=$(`#jl [data-j="${x}"]`);if(r){const f=document.activeElement===r;r.outerHTML=rowHTML(j,x);if(f)$(`#jl [data-j="${x}"]`).focus()}}
+  if(view.p==="home")summary();
+ })).finally(()=>$("#refresh").disabled=false)}
+home();loadAll(false);
+if("serviceWorker"in navigator&&location.protocol==="https:"||location.hostname==="localhost")navigator.serviceWorker.register("sw.js").catch(()=>{});
+// app left open in the background since last month: check again when it comes back
+let lastDay=new Date().toDateString();
+document.addEventListener("visibilitychange",()=>{const t=new Date().toDateString();if(!document.hidden&&t!==lastDay){lastDay=t;if(view.p==="home")home();loadAll(false)}});
+</script>
+</body>
+</html>
