@@ -71,15 +71,18 @@ dialog p{color:var(--mute);font-size:15px;margin:4px 0 8px}
   <button class="btn" id="saved">Saved</button>
   <button class="btn" id="refresh">Refresh</button>
   <button class="btn" id="settings">Settings</button>
-  <a class="btn" href="https://www.ekb.eg/" target="_blank" rel="noopener">Open EKB</a>
+  <a class="btn" href="https://www.ekb.eg/" target="_blank" rel="noopener">EKB</a>
+  <a class="btn" href="https://my.openathens.net/" target="_blank" rel="noopener">OpenAthens</a>
 </header>
 <main id="app" aria-live="polite"></main>
 
 <dialog id="dlg">
   <h2 style="margin-top:0">Settings</h2>
-  <label for="prefix">Library link prefix (optional)</label>
-  <p>If your library gives you a proxy address that goes in front of article links, paste it here. Leave it empty to open articles on the publisher's own site. Never type your password here.</p>
-  <input type="text" id="prefix" placeholder="https://…?url=">
+  <label for="oa">Your OpenAthens organisation</label>
+  <p>Find your organisation in the <a href="https://go.openathens.net/generate/" target="_blank" rel="noopener">OpenAthens link generator</a>, select it, then copy the page address and paste it here. Any OpenAthens link from your library also works.</p>
+  <input type="text" id="oa" placeholder="https://go.openathens.net/…" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <p id="oamsg" class="err" role="alert"></p>
+  <p>Never type your password here. You sign in on the OpenAthens page itself.</p>
   <div class="acts"><button class="btn main" id="saveset">Save</button><button class="btn" id="closeset">Cancel</button></div>
 </dialog>
 
@@ -223,8 +226,11 @@ async function load1(j,force){
  catch(e){if(c)return{...c,old:true};throw e}}
 
 /* ---- state and views ---- */
-let view={p:"home"},state={},prefix=LS.get("prefix",""),read=new Set(LS.get("read",[])),saved=LS.get("saved",{}),seen=LS.get("seen",{});
+let view={p:"home"},state={},oa=LS.get("oa",""),read=new Set(LS.get("read",[])),saved=LS.get("saved",{}),seen=LS.get("seen",{});
 let shown=new Map();
+// accepts a generator address, a redirector link or just the organisation's domain
+function oaDomain(v){v=v.trim();const m=v.match(/go\.openathens\.net\/(?:redirector|generate)\/([^\/?#\s]+)/i);const d=(m?m[1]:v).toLowerCase();return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)&&d!=="go.openathens.net"?d:""}
+const oaLink=u=>`https://go.openathens.net/redirector/${oa}?url=${encodeURIComponent(u)}`;
 const top1=c=>c.issues.find(q=>q.k!=="ahead")||c.issues[0];
 
 function rowHTML(j,x){
@@ -259,7 +265,7 @@ function bodyHTML(a){
  const ab=a.ab.length?a.ab.map(([l,t])=>(l?`<h4>${esc(l[0]+l.slice(1).toLowerCase())}</h4>`:"")+`<p>${esc(t)}</p>`).join(""):`<p class="sub">The database has no abstract for this item. Open the article to read it on the publisher's site.</p>`;
  const u=a.doi?"https://doi.org/"+a.doi:"";
  return`<div class="body">${ab}<div class="acts">
- ${u?`<a class="btn main" target="_blank" rel="noopener" href="${esc(prefix+u)}">Full text</a>`:""}
+ ${u?`<a class="btn main" target="_blank" rel="noopener" href="${esc(u)}">Full text</a>${oa?`<a class="btn main" target="_blank" rel="noopener" href="${esc(oaLink(u))}">Full text via OpenAthens</a>`:`<button class="btn" data-oaset>Set up OpenAthens</button>`}`:""}
  ${a.pmc?`<a class="btn" target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/${esc(a.pmc)}/">Free full text</a>`:""}
  ${a.pmid?`<a class="btn" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/${esc(a.pmid)}/">PubMed</a>`:""}
  <button class="btn ${saved[a.id]?"on":""}" data-save="${esc(a.id)}">${saved[a.id]?"Saved":"Save"}</button>
@@ -317,9 +323,12 @@ document.addEventListener("click",async e=>{
  if(b.id==="saved")return savedView();
  if(b.id==="citeall"){const t=Object.values(saved).map(cite).join("\n\n");try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch{prompt("Copy these references:",t)}return}
  if(b.id==="refresh"){if(view.p==="j")return journal(view.x,null,true);leave();return loadAll(true)}
- if(b.id==="settings"){$("#prefix").value=prefix;return $("#dlg").showModal()}
+ if(b.id==="settings"||"oaset"in d){$("#oa").value=oa;$("#oamsg").textContent="";return $("#dlg").showModal()}
  if(b.id==="closeset")return $("#dlg").close();
- if(b.id==="saveset"){const v=$("#prefix").value.trim();if(v&&!/^https?:\/\//i.test(v)){alert("The address must start with https://");return}prefix=v;LS.set("prefix",v);$("#dlg").close()}
+ if(b.id==="saveset"){const v=$("#oa").value.trim(),dm=oaDomain(v);if(v&&!dm){$("#oamsg").textContent="That does not look like an OpenAthens address. Copy the whole address after selecting your organisation.";return}
+  oa=dm;LS.set("oa",oa);$("#dlg").close();
+  // refresh any article that is open so its button appears straight away
+  document.querySelectorAll('.a>button[aria-expanded="true"]').forEach(q=>{q.nextElementSibling.remove();q.insertAdjacentHTML("afterend",bodyHTML(shown.get(q.dataset.a)))})}
 });
 
 async function batch(force){
